@@ -2,6 +2,8 @@ package edu.ijse.mvc.fx.grocessoryshopmanagementsystem.model;
 
 import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.db.DBConnection;
 import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.dto.ItemDTO;
+import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.util.CrudUtil;
+
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -9,49 +11,30 @@ import java.util.HashMap;
 public class ItemModel {
 
     public String saveItem(ItemDTO item) throws Exception {
-        Connection conn = DBConnection.getInstance().getConnection();
+        boolean isSaved = CrudUtil.execute(
+                "INSERT INTO Item (itemName, category, unitPrice, quantity, expiryDate, supplier_Id) VALUES (?,?,?,?,?,?)",
+                item.getItemName(), item.getCategory(), item.getUnitPrice(),
+                item.getQuantity(), item.getExpiryDate(), item.getSupplier_Id());
 
-        String sql = "INSERT INTO Item (itemName, category, unitPrice, quantity, expiryDate, supplier_Id) VALUES (?,?,?,?,?,?)";
-        PreparedStatement pstm = conn.prepareStatement(sql);
-
-        pstm.setString(1, item.getItemName());
-        pstm.setString(2, item.getCategory());
-        pstm.setDouble(3, item.getUnitPrice());
-        pstm.setInt(4, item.getQuantity());
-        pstm.setString(5, item.getExpiryDate());
-        pstm.setInt(6, item.getSupplier_Id());
-
-        return pstm.executeUpdate() > 0 ? "Item Saved Successfully!" : "Save Failed!";
+        return isSaved ? "Item Saved Successfully!" : "Save Failed!";
     }
 
     public String updateItem(ItemDTO item) throws Exception {
-        Connection conn = DBConnection.getInstance().getConnection();
-        String sql = "UPDATE Item SET itemName=?, category=?, unitPrice=?, quantity=?, expiryDate=?, supplier_Id=? WHERE itemId=?";
-        PreparedStatement pstm = conn.prepareStatement(sql);
+        boolean isUpdated = CrudUtil.execute("UPDATE Item SET itemName=?, category=?, unitPrice=?, quantity=?, expiryDate=?, supplier_Id=? WHERE itemId=?",
+                item.getItemName(), item.getCategory(), item.getUnitPrice(),
+                item.getQuantity(), item.getExpiryDate(), item.getSupplier_Id(), item.getItemId()
+        );
 
-        pstm.setString(1, item.getItemName());
-        pstm.setString(2, item.getCategory());
-        pstm.setDouble(3, item.getUnitPrice());
-        pstm.setInt(4, item.getQuantity());
-        pstm.setString(5, item.getExpiryDate());
-        pstm.setInt(6, item.getSupplier_Id());
-        pstm.setInt(7, item.getItemId());
-
-        return pstm.executeUpdate() > 0 ? "Item Updated Successfully!" : "Update Failed!";
+        return isUpdated ? "Item Updated Successfully!" : "Update Failed!";
     }
 
     public String deleteItem(int itemId) throws Exception {
-        Connection conn = DBConnection.getInstance().getConnection();
-        PreparedStatement pstm = conn.prepareStatement("DELETE FROM Item WHERE itemId=?");
-        pstm.setInt(1, itemId);
-        return pstm.executeUpdate() > 0 ? "Item Deleted!" : "Delete Failed!";
+        boolean isDeleted = CrudUtil.execute("DELETE FROM Item WHERE itemId=?",itemId);
+        return isDeleted ? "Item Deleted!" : "Delete Failed!";
     }
 
     public ItemDTO getItem(int itemId) throws Exception {
-        Connection conn = DBConnection.getInstance().getConnection();
-        PreparedStatement pstm = conn.prepareStatement("SELECT * FROM Item WHERE itemId=?");
-        pstm.setInt(1, itemId);
-        ResultSet rst = pstm.executeQuery();
+        ResultSet rst = CrudUtil.executeQuery("SELECT * FROM Item WHERE itemId=?",itemId);
         if (rst.next()) {
             return new ItemDTO(rst.getInt(1), rst.getString(2), rst.getString(3), rst.getDouble(4), rst.getInt(5), rst.getString(6), rst.getInt(7));
         }
@@ -59,9 +42,7 @@ public class ItemModel {
     }
 
     public ArrayList<ItemDTO> getAllItems() throws Exception {
-        Connection conn = DBConnection.getInstance().getConnection();
-        Statement stm = conn.createStatement();
-        ResultSet rst = stm.executeQuery("SELECT * FROM Item");
+        ResultSet rst = CrudUtil.executeQuery(  "SELECT * FROM Item");
         ArrayList<ItemDTO> items = new ArrayList<>();
         while (rst.next()) {
             items.add(new ItemDTO(rst.getInt(1), rst.getString(2), rst.getString(3), rst.getDouble(4), rst.getInt(5), rst.getString(6), rst.getInt(7)));
@@ -70,11 +51,7 @@ public class ItemModel {
     }
 
     public int getTotalItemCount() throws SQLException, ClassNotFoundException {
-        String query = "SELECT COUNT(*) FROM Item";
-
-        Connection conn = DBConnection.getInstance().getConnection();
-        PreparedStatement pstm = conn.prepareStatement(query);
-        ResultSet rs = pstm.executeQuery();
+        ResultSet rs = CrudUtil.executeQuery("SELECT COUNT(*) FROM Item");
 
         if (rs.next()) {
             return rs.getInt(1);
@@ -83,10 +60,7 @@ public class ItemModel {
     }
 
     public int getLowStockCount() throws SQLException, ClassNotFoundException {
-        String query = "SELECT COUNT(*) FROM Item WHERE quantity < 10";
-        Connection conn = DBConnection.getInstance().getConnection();
-        PreparedStatement pstm = conn.prepareStatement(query);
-        ResultSet rs = pstm.executeQuery();
+        ResultSet rs = CrudUtil.executeQuery("SELECT COUNT(*) FROM Item WHERE quantity < 10");
 
         if (rs.next()) {
             return rs.getInt(1);
@@ -96,11 +70,7 @@ public class ItemModel {
 
 
     public int getExpiredItemCount() throws SQLException, ClassNotFoundException {
-        String query = "SELECT COUNT(*) FROM Item WHERE expiryDate <= CURDATE()";
-
-        Connection conn = DBConnection.getInstance().getConnection();
-        PreparedStatement pstm = conn.prepareStatement(query);
-        ResultSet rs = pstm.executeQuery();
+        ResultSet rs = CrudUtil.executeQuery("SELECT COUNT(*) FROM Item WHERE expiryDate <= CURDATE()");
 
         if (rs.next()) {
             return rs.getInt(1);
@@ -110,11 +80,7 @@ public class ItemModel {
 
     public ArrayList<ItemDTO> getLowStockItems() throws SQLException, ClassNotFoundException {
         ArrayList<ItemDTO> lowStockList = new ArrayList<>();
-        String query = "SELECT * FROM Item WHERE quantity < 10 ORDER BY quantity ASC LIMIT 4";
-
-        Connection conn = DBConnection.getInstance().getConnection();
-        PreparedStatement pstm = conn.prepareStatement(query);
-        ResultSet rs = pstm.executeQuery();
+        ResultSet rs = CrudUtil.executeQuery("SELECT * FROM Item WHERE quantity < 10 ORDER BY quantity ASC LIMIT 4");
 
         while (rs.next()) {
             ItemDTO item = new ItemDTO(

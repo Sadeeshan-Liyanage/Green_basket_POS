@@ -2,6 +2,7 @@ package edu.ijse.mvc.fx.grocessoryshopmanagementsystem.model;
 
 import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.db.DBConnection;
 import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.dto.SupplierDTO;
+import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.util.CrudUtil;
 import net.sf.jasperreports.engine.JasperCompileManager;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
@@ -21,62 +22,46 @@ public class SupplierModel {
 
 
     public String addSupplier(SupplierDTO supplierDTO) throws Exception {
-
-        Connection conn = DBConnection.getInstance().getConnection();
-        String sql;
-        PreparedStatement pstm;
+        boolean isSaved;
 
         if (supplierDTO.getSupplierId() == 0) {
-            sql = "INSERT INTO " + TABLE_NAME + " (supplierName, contactNumber, address) VALUES (?, ?, ?)";
-            pstm = conn.prepareStatement(sql);
-            pstm.setString(1, supplierDTO.getSupplierName());
-            pstm.setString(2, supplierDTO.getContactNumber());
-            pstm.setString(3, supplierDTO.getAddress());
+            String sql = "INSERT INTO " + TABLE_NAME + " (supplierName, contactNumber, address) VALUES (?, ?, ?)";
+            isSaved = CrudUtil.execute(sql, supplierDTO.getSupplierName(), supplierDTO.getContactNumber(), supplierDTO.getAddress());
         } else {
-            sql = "INSERT INTO " + TABLE_NAME + " (" + ID_COLUMN + ", supplierName, contactNumber, address) VALUES (?, ?, ?, ?)";
-            pstm = conn.prepareStatement(sql);
-            pstm.setInt(1, supplierDTO.getSupplierId());
-            pstm.setString(2, supplierDTO.getSupplierName());
-            pstm.setString(3, supplierDTO.getContactNumber());
-            pstm.setString(4, supplierDTO.getAddress());
+            String sql = "INSERT INTO " + TABLE_NAME + " (" + ID_COLUMN + ", supplierName, contactNumber, address) VALUES (?, ?, ?, ?)";
+            isSaved = CrudUtil.execute(sql, supplierDTO.getSupplierId(), supplierDTO.getSupplierName(), supplierDTO.getContactNumber(), supplierDTO.getAddress());
         }
 
-        return pstm.executeUpdate() > 0 ? "Supplier Saved Successfully" : "Supplier Save Failed";
+        return isSaved ? "Supplier Saved Successfully" : "Supplier Save Failed";
     }
 
     public String updateSupplier(SupplierDTO supplierDTO) throws Exception {
 
         Connection conn = DBConnection.getInstance().getConnection();
         String sql = "UPDATE " + TABLE_NAME + " SET supplierName = ?, contactNumber = ?, address = ? WHERE " + ID_COLUMN + " = ?";
-        PreparedStatement pstm = conn.prepareStatement(sql);
 
-        pstm.setString(1, supplierDTO.getSupplierName());
-        pstm.setString(2, supplierDTO.getContactNumber());
-        pstm.setString(3, supplierDTO.getAddress());
-        pstm.setInt(4, supplierDTO.getSupplierId());
+        boolean isUpdated = CrudUtil.execute(sql,
+                supplierDTO.getSupplierName(),
+                supplierDTO.getContactNumber(),
+                supplierDTO.getAddress(),
+                supplierDTO.getSupplierId()
+        );
 
-        return pstm.executeUpdate() > 0 ? "Supplier Update Successfully" : "Supplier Update Failed";
+        return isUpdated ? "Supplier Update Successfully" : "Supplier Update Failed";
     }
 
     public String deleteSupplier(int supplierId) throws Exception {
-
-        Connection conn = DBConnection.getInstance().getConnection();
         String sql = "DELETE FROM " + TABLE_NAME + " WHERE " + ID_COLUMN + " = ?";
-        PreparedStatement pstm = conn.prepareStatement(sql);
-        pstm.setInt(1, supplierId);
+        boolean isDeleted = CrudUtil.execute(sql, supplierId);
 
-        return pstm.executeUpdate() > 0 ? "Supplier Delete Successfully" : "Supplier Delete Failed";
+        return isDeleted ? "Supplier Delete Successfully" : "Supplier Delete Failed";
     }
 
     public SupplierDTO getSupplier(int supplierId) throws Exception {
 
         Connection conn = DBConnection.getInstance().getConnection();
         String sql = "SELECT * FROM " + TABLE_NAME + " WHERE " + ID_COLUMN + " = ?";
-        PreparedStatement pstm = conn.prepareStatement(sql);
-        pstm.setInt(1, supplierId);
-
-        ResultSet rst = pstm.executeQuery();
-
+        ResultSet rst = CrudUtil.executeQuery(sql, supplierId);
         if (rst.next()) {
             return new SupplierDTO(
                     rst.getInt(ID_COLUMN),
@@ -94,11 +79,8 @@ public class SupplierModel {
 
         ArrayList<SupplierDTO> supplierDTOS = new ArrayList<>();
 
-        Connection conn = DBConnection.getInstance().getConnection();
         String sql = "SELECT * FROM " + TABLE_NAME;
-        PreparedStatement pstm = conn.prepareStatement(sql);
-
-        ResultSet rst = pstm.executeQuery();
+        ResultSet rst = CrudUtil.executeQuery(sql);
 
         while (rst.next()) {
             supplierDTOS.add(new SupplierDTO(

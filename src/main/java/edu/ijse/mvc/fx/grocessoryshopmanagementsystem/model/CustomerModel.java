@@ -4,6 +4,7 @@ import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.db.DBConnection;
 import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.dto.CustomerDTO;
 
 
+import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.util.CrudUtil;
 import net.sf.jasperreports.engine.*;
 import net.sf.jasperreports.view.JasperViewer;
 
@@ -14,19 +15,16 @@ import java.util.ArrayList;
 public class CustomerModel {
 
     public String addCustomer(CustomerDTO dto) throws Exception {
-        Connection conn = DBConnection.getInstance().getConnection();
 
-        String sql = "INSERT INTO Customer (CustomerName, CustomerNumber, address) VALUES (?, ?, ?)";
-        PreparedStatement pstm = conn.prepareStatement(sql);
-        pstm.setString(1, dto.getCustomerName());
-        pstm.setInt(2, dto.getCustomerNumber());
-        pstm.setString(3, dto.getAddress());
-        return pstm.executeUpdate() > 0 ? "Customer Saved!" : "Save Failed!";
+        boolean isSaved = CrudUtil.execute("INSERT INTO Customer (CustomerName, CustomerNumber, address) VALUES (?, ?, ?)",
+        dto.getCustomerName(), dto.getCustomerNumber(), dto.getAddress()
+        );
+        return isSaved ? "Customer Saved!" : "Save Failed!";
     }
 
     public ArrayList<CustomerDTO> getAllCustomer() throws Exception {
         ArrayList<CustomerDTO> list = new ArrayList<>();
-        ResultSet rst = DBConnection.getInstance().getConnection().prepareStatement("SELECT * FROM Customer").executeQuery();
+        ResultSet rst = CrudUtil.executeQuery("SELECT * FROM Customer");
         while (rst.next()) {
             list.add(new CustomerDTO(rst.getInt(1), rst.getString(2), rst.getInt(3), rst.getString(4)));
         }
@@ -34,27 +32,24 @@ public class CustomerModel {
     }
 
     public CustomerDTO searchCustomer(int id) throws Exception {
-        PreparedStatement pstm = DBConnection.getInstance().getConnection().prepareStatement("SELECT * FROM Customer WHERE customer_id=?");
-        pstm.setInt(1, id);
-        ResultSet rst = pstm.executeQuery();
-        if (rst.next()) return new CustomerDTO(rst.getInt(1), rst.getString(2), rst.getInt(3), rst.getString(4));
-        return null;
+        ResultSet rst = CrudUtil.executeQuery("SELECT * FROM Customer WHERE customer_id=?");
+
+        if (rst.next()) {
+            return new CustomerDTO(rst.getInt(1), rst.getString(2), rst.getInt(3), rst.getString(4));
+        }
+            return null;
     }
 
     public String updateCustomer(CustomerDTO dto) throws Exception {
-        String sql = "UPDATE Customer SET CustomerName=?, CustomerNumber=?, address=? WHERE customer_id=?";
-        PreparedStatement pstm = DBConnection.getInstance().getConnection().prepareStatement(sql);
-        pstm.setString(1, dto.getCustomerName());
-        pstm.setInt(2, dto.getCustomerNumber());
-        pstm.setString(3, dto.getAddress());
-        pstm.setInt(4, dto.getCustomerId());
-        return pstm.executeUpdate() > 0 ? "Updated!" : "Update Failed!";
+        boolean isUpdated = CrudUtil.execute("UPDATE Customer SET CustomerName=?, CustomerNumber=?, address=? WHERE customer_id=?",
+        dto.getCustomerName(),dto.getCustomerNumber(),dto.getAddress(),dto.getCustomerId()
+        );
+        return isUpdated ? "Updated!" : "Update Failed!";
     }
 
     public String deleteCustomer(String id) throws Exception {
-        PreparedStatement pstm = DBConnection.getInstance().getConnection().prepareStatement("DELETE FROM Customer WHERE customer_id=?");
-        pstm.setInt(1, Integer.parseInt(id));
-        return pstm.executeUpdate() > 0 ? "Deleted!" : "Delete Failed!";
+        boolean isDeleted = CrudUtil.execute("DELETE FROM Customer WHERE customer_id=?", Integer.parseInt(id));
+        return isDeleted ? "Deleted!" : "Delete Failed!";
     }
 
     public void printCustomerReports() {

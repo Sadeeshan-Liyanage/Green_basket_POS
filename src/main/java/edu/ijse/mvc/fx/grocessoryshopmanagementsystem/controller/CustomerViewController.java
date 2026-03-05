@@ -77,6 +77,7 @@ public class CustomerViewController {
             CustomerDTO dto = new CustomerDTO(Integer.parseInt(txtCustomerId.getText()),
                     customerName.getText(), Integer.parseInt(customerNumber.getText()), customerAddress.getText());
             new Alert(Alert.AlertType.INFORMATION, customerModel.updateCustomer(dto)).show();
+
             loadAllCustomers();
             clearFields();
         } catch (Exception e) { e.printStackTrace(); }

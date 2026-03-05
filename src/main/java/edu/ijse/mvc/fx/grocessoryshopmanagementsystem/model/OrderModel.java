@@ -2,6 +2,7 @@ package edu.ijse.mvc.fx.grocessoryshopmanagementsystem.model;
 
 import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.db.DBConnection;
 import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.tm.ItemTM;
+import edu.ijse.mvc.fx.grocessoryshopmanagementsystem.util.CrudUtil;
 import javafx.collections.ObservableList;
 
 import java.sql.*;
@@ -11,9 +12,8 @@ import java.util.Map;
 public class OrderModel {
 
     public boolean placeOrder(int orderId, int customerId, int userId, String date, ObservableList<ItemTM> cartList) throws SQLException, ClassNotFoundException {
-        Connection connection = null;
+        Connection connection = DBConnection.getInstance().getConnection();;
         try {
-            connection = DBConnection.getInstance().getConnection();
             connection.setAutoCommit(false);
 
 
@@ -34,26 +34,26 @@ public class OrderModel {
                 }
 
 
-                String detailsSql = "INSERT INTO Order_Item VALUES (?, ?, ?, ?)";
-                PreparedStatement stm2 = connection.prepareStatement(detailsSql);
 
                 for (ItemTM item : cartList) {
-                    stm2.setInt(1, newOrderId);
-                    stm2.setInt(2, item.getItemId());
-                    stm2.setInt(3, item.getQuantity());
-                    stm2.setDouble(4, item.getUnitPrice());
+                    boolean isDetailSaved = executeUpdateInsideTransaction(connection,
+                            "INSERT INTO Order_Item VALUES (?, ?, ?, ?)",
+                            newOrderId, item.getItemId(), item.getQuantity(), item.getUnitPrice());
 
-                    if (stm2.executeUpdate() <= 0) {
+                    if (!isDetailSaved) {
                         connection.rollback();
                         return false;
                     }
 
 
-                    String updateStockSql = "UPDATE Item SET quantity = quantity - ? WHERE itemId = ?";
-                    PreparedStatement stm3 = connection.prepareStatement(updateStockSql);
-                    stm3.setInt(1, item.getQuantity());
-                    stm3.setInt(2, item.getItemId());
-                    stm3.executeUpdate();
+                    boolean isStockUpdated = executeUpdateInsideTransaction(connection,
+                            "UPDATE Item SET quantity = quantity - ? WHERE itemId = ?",
+                    item.getQuantity(), item.getItemId());
+
+                    if(!isStockUpdated) {
+                        connection.rollback();
+                        return false;
+                    }
                 }
 
                 connection.commit();
@@ -70,13 +70,18 @@ public class OrderModel {
             if (connection != null) connection.setAutoCommit(true);
         }
     }
+    private boolean executeUpdateInsideTransaction(Connection conn, String sql, Object... args) throws SQLException {
+        PreparedStatement pstm = conn.prepareStatement(sql);
+        for (int i = 0; i < args.length; i++) {
+            pstm.setObject(i + 1, args[i]);
+        }
+        return pstm.executeUpdate() > 0;
+    }
 
 
 
     public String getNextOrderId() throws Exception {
-        Connection conn = DBConnection.getInstance().getConnection();
-
-        ResultSet rst = conn.prepareStatement("SELECT order_Id FROM Orders ORDER BY order_Id DESC LIMIT 1").executeQuery();
+        ResultSet rst = CrudUtil.executeQuery("SELECT order_Id FROM Orders ORDER BY order_Id DESC LIMIT 1");
         if (rst.next()) {
             return String.valueOf(rst.getInt(1) + 1);
         }
@@ -85,12 +90,7 @@ public class OrderModel {
 
 
     public String getCustomerIdByName(String name) throws Exception {
-        Connection conn = DBConnection.getInstance().getConnection();
-
-        String sql = "SELECT customer_id FROM Customer WHERE customerName = ? LIMIT 1";
-        PreparedStatement pstm = conn.prepareStatement(sql);
-        pstm.setString(1, name);
-        ResultSet rst = pstm.executeQuery();
+        ResultSet rst = CrudUtil.executeQuery("SELECT customer_id FROM Customer WHERE customerName = ? LIMIT 1",name);
 
         if (rst.next()) {
             return String.valueOf(rst.getInt(1));
@@ -99,12 +99,7 @@ public class OrderModel {
     }
 
     public String[] getItemDetails(String itemId) throws Exception {
-        Connection conn = DBConnection.getInstance().getConnection();
-
-        String sql = "SELECT itemName, unitPrice FROM Item WHERE itemId = ?";
-        PreparedStatement pstm = conn.prepareStatement(sql);
-        pstm.setString(1, itemId);
-        ResultSet rst = pstm.executeQuery();
+        ResultSet rst = CrudUtil.executeQuery("SELECT itemName, unitPrice FROM Item WHERE itemId = ?",itemId);
 
         if (rst.next()) {
             return new String[]{rst.getString(1), rst.getString(2)};
@@ -121,10 +116,7 @@ public class OrderModel {
                 "ORDER BY MONTH(STR_TO_DATE(orderDate, '%Y-%m-%d'))";
 
         try {
-            Connection conn = DBConnection.getInstance().getConnection();
-            PreparedStatement pstm = conn.prepareStatement(query);
-            ResultSet rs = pstm.executeQuery();
-
+            ResultSet rs = CrudUtil.executeQuery(query);
             while (rs.next()) {
                 chartData.put(rs.getString("month_name"), rs.getInt("order_count"));
             }
